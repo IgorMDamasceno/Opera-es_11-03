@@ -576,18 +576,22 @@
       fillSelect('formTipoTrafego', appData.tiposTrafego, false);
     }
 
-    function fillSelect(id, values, includeAll) {
+    function fillSelect(id, values, includeAll, placeholderText) {
       const el = document.getElementById(id);
+      if (!el) return;
+
+      const safeValues = Array.isArray(values) ? values : [];
       el.innerHTML = '';
 
-      if (includeAll) {
+      const shouldUsePlaceholder = includeAll || !!placeholderText;
+      if (shouldUsePlaceholder) {
         const opt = document.createElement('option');
         opt.value = '';
-        opt.textContent = 'Todos';
+        opt.textContent = includeAll ? 'Todos' : (placeholderText || 'Selecione');
         el.appendChild(opt);
       }
 
-      values.forEach(value => {
+      safeValues.forEach(value => {
         const opt = document.createElement('option');
         opt.value = value;
         opt.textContent = value;
@@ -873,10 +877,20 @@
     }
 
     function openManageListsModal() {
-      fillListManagementSelects();
-      document.getElementById('newOperationInput').value = '';
-      document.getElementById('newTrafficInput').value = '';
-      document.getElementById('listsModalBackdrop').style.display = 'flex';
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(data => {
+          appData = normalizeAppData(data);
+          fillSelects();
+          fillListManagementSelects();
+          document.getElementById('newOperationInput').value = '';
+          document.getElementById('newTrafficInput').value = '';
+          document.getElementById('listsModalBackdrop').style.display = 'flex';
+          setLoading(false);
+        })
+        .withFailureHandler(handleError)
+        .getAppData();
     }
 
     function closeManageListsModal() {
@@ -884,8 +898,8 @@
     }
 
     function fillListManagementSelects() {
-      fillSelect('existingOperationSelect', appData.operacoes, true);
-      fillSelect('existingTrafficSelect', appData.tiposTrafego, true);
+      fillSelect('existingOperationSelect', appData.operacoes, false, 'Selecione uma operação');
+      fillSelect('existingTrafficSelect', appData.tiposTrafego, false, 'Selecione um tipo de tráfego');
     }
 
     function setLoading(isLoading) {
