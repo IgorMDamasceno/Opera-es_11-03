@@ -561,10 +561,34 @@
     }
 
     function normalizeAppData(data) {
+      const rotas = Array.isArray(data && data.rotas) ? data.rotas : [];
+      const operacoesPayload = Array.isArray(data && data.operacoes) ? data.operacoes : [];
+      const trafegosPayload = Array.isArray(data && data.tiposTrafego) ? data.tiposTrafego : [];
+
+      const operacoesFromRoutes = [...new Set(
+        rotas
+          .map(r => String((r && r.operacao) || '').trim())
+          .filter(Boolean)
+      )];
+
+      const trafegosFromRoutes = [...new Set(
+        rotas
+          .map(r => String((r && r.tipoTrafego) || '').trim())
+          .filter(Boolean)
+      )];
+
+      const operacoes = [...new Set([...operacoesPayload, ...operacoesFromRoutes]
+        .map(v => String(v || '').trim())
+        .filter(Boolean))];
+
+      const tiposTrafego = [...new Set([...trafegosPayload, ...trafegosFromRoutes]
+        .map(v => String(v || '').trim())
+        .filter(Boolean))];
+
       return {
-        operacoes: Array.isArray(data && data.operacoes) ? data.operacoes : [],
-        tiposTrafego: Array.isArray(data && data.tiposTrafego) ? data.tiposTrafego : [],
-        rotas: Array.isArray(data && data.rotas) ? data.rotas : []
+        operacoes,
+        tiposTrafego,
+        rotas
       };
     }
 
