@@ -207,6 +207,36 @@ function addOperation(name) {
   return { success: true, message: 'Operação adicionada com sucesso.' };
 }
 
+function updateOperation(payload) {
+  setupSheets();
+
+  const oldName = String(payload && payload.oldName || '').trim();
+  const newName = String(payload && payload.newName || '').trim();
+
+  if (!oldName) throw new Error('Selecione a operação que será editada.');
+  if (!newName) throw new Error('Informe o novo nome da operação.');
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const listasSheet = ss.getSheetByName('Listas');
+  const rotasSheet = ss.getSheetByName('Rotas');
+  const current = getColumnValues_(listasSheet, 1);
+
+  if (!current.includes(oldName)) throw new Error('Operação não encontrada.');
+  if (oldName !== newName && current.includes(newName)) {
+    throw new Error('Já existe uma operação com esse nome.');
+  }
+
+  const opRange = listasSheet.getRange(2, 1, Math.max(listasSheet.getLastRow() - 1, 1), 1);
+  const opValues = opRange.getValues();
+  const opIndex = opValues.findIndex(row => String(row[0]).trim() === oldName);
+  if (opIndex === -1) throw new Error('Operação não encontrada para edição.');
+
+  opRange.getCell(opIndex + 1, 1).setValue(newName);
+  replaceValueInColumn_(rotasSheet, 2, oldName, newName);
+
+  return { success: true, message: 'Operação atualizada com sucesso.' };
+}
+
 function addTrafficType(name) {
   setupSheets();
 
@@ -231,6 +261,36 @@ function addTrafficType(name) {
 
   listasSheet.getRange(lastUsedRow + 1, 2).setValue(value);
   return { success: true, message: 'Tipo de tráfego adicionado com sucesso.' };
+}
+
+function updateTrafficType(payload) {
+  setupSheets();
+
+  const oldName = String(payload && payload.oldName || '').trim();
+  const newName = String(payload && payload.newName || '').trim();
+
+  if (!oldName) throw new Error('Selecione o tipo de tráfego que será editado.');
+  if (!newName) throw new Error('Informe o novo nome do tipo de tráfego.');
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const listasSheet = ss.getSheetByName('Listas');
+  const rotasSheet = ss.getSheetByName('Rotas');
+  const current = getColumnValues_(listasSheet, 2);
+
+  if (!current.includes(oldName)) throw new Error('Tipo de tráfego não encontrado.');
+  if (oldName !== newName && current.includes(newName)) {
+    throw new Error('Já existe um tipo de tráfego com esse nome.');
+  }
+
+  const tfRange = listasSheet.getRange(2, 2, Math.max(listasSheet.getLastRow() - 1, 1), 1);
+  const tfValues = tfRange.getValues();
+  const tfIndex = tfValues.findIndex(row => String(row[0]).trim() === oldName);
+  if (tfIndex === -1) throw new Error('Tipo de tráfego não encontrado para edição.');
+
+  tfRange.getCell(tfIndex + 1, 1).setValue(newName);
+  replaceValueInColumn_(rotasSheet, 3, oldName, newName);
+
+  return { success: true, message: 'Tipo de tráfego atualizado com sucesso.' };
 }
 
 function seedExampleData() {
@@ -302,4 +362,24 @@ function getColumnValues_(sheet, column) {
     .flat()
     .map(v => String(v).trim())
     .filter(v => v !== '');
+}
+
+function replaceValueInColumn_(sheet, column, oldValue, newValue) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return;
+
+  const range = sheet.getRange(2, column, lastRow - 1, 1);
+  const values = range.getValues();
+  let hasChanges = false;
+
+  values.forEach((row, index) => {
+    if (String(row[0]).trim() === oldValue) {
+      values[index][0] = newValue;
+      hasChanges = true;
+    }
+  });
+
+  if (hasChanges) {
+    range.setValues(values);
+  }
 }
