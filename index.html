@@ -879,18 +879,24 @@
     }
 
     function refreshAll() {
+      const currentOp = document.getElementById('operationSelect').value;
+      const currentTf = document.getElementById('trafficTypeSelect').value;
+
       google.script.run
         .withSuccessHandler(data => {
           appData = normalizeAppData(data);
           fillSelects();
           fillListManagementSelects();
-          const currentOp = document.getElementById('operationSelect').value;
-          const currentTf = document.getElementById('trafficTypeSelect').value;
 
-          if (![...document.getElementById('operationSelect').options].some(o => o.value === currentOp)) {
+          if ([...document.getElementById('operationSelect').options].some(o => o.value === currentOp)) {
+            document.getElementById('operationSelect').value = currentOp;
+          } else {
             document.getElementById('operationSelect').value = '';
           }
-          if (![...document.getElementById('trafficTypeSelect').options].some(o => o.value === currentTf)) {
+
+          if ([...document.getElementById('trafficTypeSelect').options].some(o => o.value === currentTf)) {
+            document.getElementById('trafficTypeSelect').value = currentTf;
+          } else {
             document.getElementById('trafficTypeSelect').value = '';
           }
 

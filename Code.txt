@@ -69,11 +69,16 @@ function getAppData() {
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const listasSheet = ss.getSheetByName('Listas');
-  const rotasSheet = ss.getSheetByName('Rotas');
 
-  const operacoes = getColumnValues_(listasSheet, 1);
-  const tiposTrafego = getColumnValues_(listasSheet, 2);
+  const operacoesLista = getColumnValues_(listasSheet, 1);
+  const tiposTrafegoLista = getColumnValues_(listasSheet, 2);
   const rotas = getAllRoutes_();
+
+  const operacoesRotas = rotas.map(r => r.operacao);
+  const tiposTrafegoRotas = rotas.map(r => r.tipoTrafego);
+
+  const operacoes = uniqueTextValues_([].concat(operacoesLista, operacoesRotas));
+  const tiposTrafego = uniqueTextValues_([].concat(tiposTrafegoLista, tiposTrafegoRotas));
 
   return {
     operacoes,
@@ -351,6 +356,19 @@ function getAllRoutes_() {
     observacao: row[7],
     atualizadoEm: row[8]
   }));
+}
+
+
+function uniqueTextValues_(values) {
+  const map = {};
+
+  values.forEach(value => {
+    const text = String(value || '').trim();
+    if (!text) return;
+    map[text] = true;
+  });
+
+  return Object.keys(map);
 }
 
 function getColumnValues_(sheet, column) {
