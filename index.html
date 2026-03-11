@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <base target="_top">
+  <style>
+    :root{
+      --bg:#0b1020;
+      --bg-2:#121a33;
+      --card:#11182b;
+      --card-2:#17213d;
+      --text:#eaf0ff;
+      --muted:#9fb0d9;
+      --line:#25345e;
+      --accent:#6ee7ff;
+      --accent-2:#8b5cf6;
+      --green:#22c55e;
+      --yellow:#f59e0b;
+      --red:#ef4444;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(110,231,255,.15), transparent 30%),
+        radial-gradient(circle at top right, rgba(139,92,246,.18), transparent 30%),
+        linear-gradient(180deg, #09101f 0%, #0f1730 100%);
+      color:var(--text);
+      min-height:100vh;
+      padding:18px;
+    }
+
+    .wrap{
+      max-width:1200px;
+      margin:0 auto;
+    }
+
+    .hero{
+      background:linear-gradient(135deg, rgba(110,231,255,.14), rgba(139,92,246,.14));
+      border:1px solid rgba(110,231,255,.18);
+      box-shadow:var(--shadow);
+      border-radius:24px;
+      padding:20px;
+      margin-bottom:18px;
+    }
+
+    .title{
+      margin:0 0 6px;
+      font-size:24px;
+      font-weight:700;
+    }
+
+    .subtitle{
+      margin:0;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(12, 1fr);
+      gap:16px;
+    }
+
+    .panel{
+      grid-column:span 12;
+      background:rgba(17,24,43,.92);
+      border:1px solid var(--line);
+      border-radius:20px;
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+
+    .filters{
+      display:grid;
+      grid-template-columns:repeat(4, minmax(0,1fr));
+      gap:12px;
+      margin-bottom:14px;
+    }
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+
+    label{
+      font-size:12px;
+      color:var(--muted);
+      font-weight:700;
+      letter-spacing:.2px;
+    }
+
+    select, input, textarea{
+      width:100%;
+      background:#0d152a;
+      color:var(--text);
+      border:1px solid #2b3d6b;
+      border-radius:12px;
+      padding:12px 13px;
+      outline:none;
+    }
+
+    textarea{
+      min-height:90px;
+      resize:vertical;
+    }
+
+    select:focus, input:focus, textarea:focus{
+      border-color:var(--accent);
+      box-shadow:0 0 0 3px rgba(110,231,255,.12);
+    }
+
+    .actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+
+    button{
+      border:none;
+      border-radius:12px;
+      padding:11px 16px;
+      font-weight:700;
+      cursor:pointer;
+      transition:.18s ease;
+    }
+
+    .btn-primary{
+      background:linear-gradient(135deg, var(--accent), var(--accent-2));
+      color:#06101f;
+    }
+
+    .btn-secondary{
+      background:#1b2748;
+      color:var(--text);
+      border:1px solid #30457b;
+    }
+
+    .btn-danger{
+      background:rgba(239,68,68,.12);
+      color:#ffb4b4;
+      border:1px solid rgba(239,68,68,.3);
+    }
+
+    button:hover{
+      transform:translateY(-1px);
+      filter:brightness(1.05);
+    }
+
+    .stats{
+      display:grid;
+      grid-template-columns:repeat(4, minmax(0,1fr));
+      gap:12px;
+      margin:16px 0;
+    }
+
+    .stat{
+      background:linear-gradient(180deg, rgba(23,33,61,.95), rgba(15,23,48,.95));
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:16px;
+    }
+
+    .stat .k{
+      color:var(--muted);
+      font-size:12px;
+      margin-bottom:8px;
+    }
+
+    .stat .v{
+      font-size:24px;
+      font-weight:800;
+    }
+
+    .routes-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-top:8px;
+      margin-bottom:14px;
+    }
+
+    .routes-title{
+      font-size:18px;
+      font-weight:800;
+    }
+
+    .routes-list{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
+      gap:14px;
+    }
+
+    .route-card{
+      background:linear-gradient(180deg, rgba(22,31,56,.98), rgba(13,20,39,.98));
+      border:1px solid #2a3a68;
+      border-radius:18px;
+      padding:16px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .route-card:before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:linear-gradient(135deg, rgba(110,231,255,.07), transparent 30%, rgba(139,92,246,.08));
+    }
+
+    .route-top{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:10px;
+      margin-bottom:10px;
+      position:relative;
+      z-index:1;
+    }
+
+    .route-name{
+      font-size:16px;
+      font-weight:800;
+      line-height:1.3;
+    }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+      white-space:nowrap;
+    }
+
+    .badge.active{
+      background:rgba(34,197,94,.12);
+      color:#9bf0b4;
+      border:1px solid rgba(34,197,94,.24);
+    }
+
+    .badge.paused{
+      background:rgba(245,158,11,.12);
+      color:#ffd58a;
+      border:1px solid rgba(245,158,11,.24);
+    }
+
+    .route-meta{
+      display:grid;
+      gap:8px;
+      position:relative;
+      z-index:1;
+    }
+
+    .meta-row{
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.45;
+      word-break:break-word;
+    }
+
+    .meta-row b{
+      color:var(--text);
+    }
+
+    .route-actions{
+      display:flex;
+      gap:8px;
+      margin-top:14px;
+      position:relative;
+      z-index:1;
+    }
+
+    .empty{
+      border:1px dashed #35508f;
+      background:rgba(14,21,40,.7);
+      padding:30px;
+      border-radius:18px;
+      color:var(--muted);
+      text-align:center;
+    }
+
+    .toast{
+      position:fixed;
+      right:18px;
+      bottom:18px;
+      background:#0f172a;
+      border:1px solid #35508f;
+      color:#fff;
+      padding:12px 14px;
+      border-radius:12px;
+      box-shadow:var(--shadow);
+      z-index:9999;
+      display:none;
+      max-width:360px;
+    }
+
+    .modal-backdrop{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      z-index:9998;
+    }
+
+    .modal{
+      width:100%;
+      max-width:720px;
+      background:linear-gradient(180deg, #131d36, #0f172d);
+      border:1px solid #31467d;
+      border-radius:22px;
+      box-shadow:var(--shadow);
+      padding:18px;
+    }
+
+    .modal-title{
+      font-size:20px;
+      font-weight:800;
+      margin:0 0 14px;
+    }
+
+    .modal-grid{
+      display:grid;
+      grid-template-columns:repeat(2, minmax(0,1fr));
+      gap:12px;
+    }
+
+    .full{
+      grid-column:1 / -1;
+    }
+
+    .section-mini{
+      margin-top:18px;
+      padding-top:14px;
+      border-top:1px solid var(--line);
+    }
+
+    .mini-actions{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+
+    .loading{
+      opacity:.65;
+      pointer-events:none;
+    }
+
+    @media (max-width: 900px){
+      .filters, .stats, .modal-grid{
+        grid-template-columns:1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1 class="title">Controle de Roteamento</h1>
+      <p class="subtitle">
+        Visualize rapidamente as rotas por operação e por tipo de tráfego.  
+        Use a própria planilha como base de dados e mantenha tudo centralizado no Apps Script.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="filters">
+        <div class="field">
+          <label>Operação</label>
+          <select id="operationSelect"></select>
+        </div>
+
+        <div class="field">
+          <label>Tipo de tráfego</label>
+          <select id="trafficTypeSelect"></select>
+        </div>
+
+        <div class="field" style="justify-content:end;">
+          <label>&nbsp;</label>
+          <button class="btn-primary" onclick="loadRoutes()">Carregar rotas</button>
+        </div>
+
+        <div class="field" style="justify-content:end;">
+          <label>&nbsp;</label>
+          <button class="btn-secondary" onclick="openCreateModal()">Nova rota</button>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="k">Total de rotas filtradas</div>
+          <div class="v" id="statTotal">0</div>
+        </div>
+        <div class="stat">
+          <div class="k">Ativas</div>
+          <div class="v" id="statActive">0</div>
+        </div>
+        <div class="stat">
+          <div class="k">Pausadas</div>
+          <div class="v" id="statPaused">0</div>
+        </div>
+        <div class="stat">
+          <div class="k">Operação selecionada</div>
+          <div class="v" id="statOperation" style="font-size:18px;">-</div>
+        </div>
+      </div>
+
+      <div class="routes-header">
+        <div class="routes-title">Rotas cadastradas</div>
+      </div>
+
+      <div id="routesContainer" class="routes-list"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2 class="modal-title" id="modalTitle">Nova rota</h2>
+
+      <input type="hidden" id="routeId">
+
+      <div class="modal-grid">
+        <div class="field">
+          <label>Operação</label>
+          <select id="formOperacao"></select>
+        </div>
+
+        <div class="field">
+          <label>Tipo de tráfego</label>
+          <select id="formTipoTrafego"></select>
+        </div>
+
+        <div class="field full">
+          <label>Nome da rota</label>
+          <input id="formNomeRota" type="text" placeholder="Ex.: Broadcast Principal">
+        </div>
+
+        <div class="field full">
+          <label>URL</label>
+          <input id="formUrl" type="text" placeholder="https://seudominio.com/sua-rota">
+        </div>
+
+        <div class="field">
+          <label>Prioridade</label>
+          <input id="formPrioridade" type="number" placeholder="1">
+        </div>
+
+        <div class="field">
+          <label>Status</label>
+          <select id="formStatus">
+            <option value="Ativa">Ativa</option>
+            <option value="Pausada">Pausada</option>
+          </select>
+        </div>
+
+        <div class="field full">
+          <label>Observação</label>
+          <textarea id="formObservacao" placeholder="Observações da rota"></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" onclick="saveRoute()">Salvar rota</button>
+        <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
+      </div>
+
+      <div class="section-mini">
+        <div style="font-weight:800; margin-bottom:8px;">Cadastro rápido</div>
+
+        <div class="modal-grid">
+          <div class="field">
+            <label>Nova operação</label>
+            <input id="newOperationInput" type="text" placeholder="Ex.: JN CC BR">
+          </div>
+          <div class="field" style="justify-content:end;">
+            <label>&nbsp;</label>
+            <button class="btn-secondary" onclick="addOperation()">Adicionar operação</button>
+          </div>
+
+          <div class="field">
+            <label>Novo tipo de tráfego</label>
+            <input id="newTrafficInput" type="text" placeholder="Ex.: Native">
+          </div>
+          <div class="field" style="justify-content:end;">
+            <label>&nbsp;</label>
+            <button class="btn-secondary" onclick="addTrafficType()">Adicionar tráfego</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let appData = {
+      operacoes: [],
+      tiposTrafego: [],
+      rotas: []
+    };
+
+    let currentRoutes = [];
+
+    document.addEventListener('DOMContentLoaded', init);
+
+    function init() {
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(data => {
+          appData = data;
+          fillSelects();
+          preselectDefaults();
+          loadRoutes();
+          setLoading(false);
+        })
+        .withFailureHandler(handleError)
+        .getAppData();
+    }
+
+    function fillSelects() {
+      fillSelect('operationSelect', appData.operacoes, true);
+      fillSelect('trafficTypeSelect', appData.tiposTrafego, true);
+
+      fillSelect('formOperacao', appData.operacoes, false);
+      fillSelect('formTipoTrafego', appData.tiposTrafego, false);
+    }
+
+    function fillSelect(id, values, includeAll) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+
+      if (includeAll) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Todos';
+        el.appendChild(opt);
+      }
+
+      values.forEach(value => {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = value;
+        el.appendChild(opt);
+      });
+    }
+
+    function preselectDefaults() {
+      const op = document.getElementById('operationSelect');
+      const tf = document.getElementById('trafficTypeSelect');
+
+      if ([...op.options].some(o => o.value === 'JN CC US')) {
+        op.value = 'JN CC US';
+      }
+
+      if ([...tf.options].some(o => o.value === 'Broadcast')) {
+        tf.value = 'Broadcast';
+      }
+    }
+
+    function loadRoutes() {
+      const operation = document.getElementById('operationSelect').value;
+      const trafficType = document.getElementById('trafficTypeSelect').value;
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(routes => {
+          currentRoutes = routes || [];
+          renderStats(operation, currentRoutes);
+          renderRoutes(currentRoutes);
+          setLoading(false);
+        })
+        .withFailureHandler(handleError)
+        .getRoutes({ operation, trafficType });
+    }
+
+    function renderStats(operation, routes) {
+      const total = routes.length;
+      const active = routes.filter(r => String(r.status).toLowerCase() === 'ativa').length;
+      const paused = routes.filter(r => String(r.status).toLowerCase() === 'pausada').length;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statActive').textContent = active;
+      document.getElementById('statPaused').textContent = paused;
+      document.getElementById('statOperation').textContent = operation || 'Todas';
+    }
+
+    function renderRoutes(routes) {
+      const container = document.getElementById('routesContainer');
+      container.innerHTML = '';
+
+      if (!routes.length) {
+        container.innerHTML = `
+          <div class="empty" style="grid-column:1 / -1;">
+            Nenhuma rota encontrada para os filtros selecionados.
+          </div>
+        `;
+        return;
+      }
+
+      routes.forEach(route => {
+        const statusClass = String(route.status).toLowerCase() === 'ativa' ? 'active' : 'paused';
+        const updated = formatDate(route.atualizadoEm);
+
+        const card = document.createElement('div');
+        card.className = 'route-card';
+        card.innerHTML = `
+          <div class="route-top">
+            <div class="route-name">${escapeHtml(route.nomeRota || '-')}</div>
+            <div class="badge ${statusClass}">${escapeHtml(route.status || '-')}</div>
+          </div>
+
+          <div class="route-meta">
+            <div class="meta-row"><b>Operação:</b> ${escapeHtml(route.operacao || '-')}</div>
+            <div class="meta-row"><b>Tráfego:</b> ${escapeHtml(route.tipoTrafego || '-')}</div>
+            <div class="meta-row"><b>Prioridade:</b> ${escapeHtml(String(route.prioridade || '-'))}</div>
+            <div class="meta-row"><b>URL:</b> ${escapeHtml(route.url || '-')}</div>
+            <div class="meta-row"><b>Observação:</b> ${escapeHtml(route.observacao || '-')}</div>
+            <div class="meta-row"><b>Atualizado em:</b> ${escapeHtml(updated)}</div>
+          </div>
+
+          <div class="route-actions">
+            <button class="btn-secondary" onclick='editRoute(${JSON.stringify(route).replace(/'/g, "&apos;")})'>Editar</button>
+            <button class="btn-danger" onclick="removeRoute('${route.id}')">Excluir</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function openCreateModal() {
+      document.getElementById('modalTitle').textContent = 'Nova rota';
+      document.getElementById('routeId').value = '';
+      document.getElementById('formOperacao').value = document.getElementById('operationSelect').value || '';
+      document.getElementById('formTipoTrafego').value = document.getElementById('trafficTypeSelect').value || '';
+      document.getElementById('formNomeRota').value = '';
+      document.getElementById('formUrl').value = '';
+      document.getElementById('formPrioridade').value = '';
+      document.getElementById('formStatus').value = 'Ativa';
+      document.getElementById('formObservacao').value = '';
+      document.getElementById('modalBackdrop').style.display = 'flex';
+    }
+
+    function editRoute(route) {
+      document.getElementById('modalTitle').textContent = 'Editar rota';
+      document.getElementById('routeId').value = route.id || '';
+      document.getElementById('formOperacao').value = route.operacao || '';
+      document.getElementById('formTipoTrafego').value = route.tipoTrafego || '';
+      document.getElementById('formNomeRota').value = route.nomeRota || '';
+      document.getElementById('formUrl').value = route.url || '';
+      document.getElementById('formPrioridade').value = route.prioridade || '';
+      document.getElementById('formStatus').value = route.status || 'Ativa';
+      document.getElementById('formObservacao').value = route.observacao || '';
+      document.getElementById('modalBackdrop').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').style.display = 'none';
+    }
+
+    function saveRoute() {
+      const payload = {
+        id: document.getElementById('routeId').value,
+        operacao: document.getElementById('formOperacao').value,
+        tipoTrafego: document.getElementById('formTipoTrafego').value,
+        nomeRota: document.getElementById('formNomeRota').value,
+        url: document.getElementById('formUrl').value,
+        prioridade: document.getElementById('formPrioridade').value,
+        status: document.getElementById('formStatus').value,
+        observacao: document.getElementById('formObservacao').value
+      };
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message || 'Salvo com sucesso.');
+          closeModal();
+          refreshAll();
+        })
+        .withFailureHandler(handleError)
+        .saveRoute(payload);
+    }
+
+    function removeRoute(id) {
+      const ok = confirm('Deseja realmente excluir esta rota?');
+      if (!ok) return;
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message || 'Excluído com sucesso.');
+          refreshAll();
+        })
+        .withFailureHandler(handleError)
+        .deleteRoute(id);
+    }
+
+    function addOperation() {
+      const value = document.getElementById('newOperationInput').value.trim();
+      if (!value) {
+        showToast('Informe o nome da operação.');
+        return;
+      }
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message || 'Operação adicionada.');
+          document.getElementById('newOperationInput').value = '';
+          reloadBaseData();
+        })
+        .withFailureHandler(handleError)
+        .addOperation(value);
+    }
+
+    function addTrafficType() {
+      const value = document.getElementById('newTrafficInput').value.trim();
+      if (!value) {
+        showToast('Informe o tipo de tráfego.');
+        return;
+      }
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message || 'Tipo de tráfego adicionado.');
+          document.getElementById('newTrafficInput').value = '';
+          reloadBaseData();
+        })
+        .withFailureHandler(handleError)
+        .addTrafficType(value);
+    }
+
+    function reloadBaseData() {
+      google.script.run
+        .withSuccessHandler(data => {
+          appData = data;
+          fillSelects();
+          loadRoutes();
+        })
+        .withFailureHandler(handleError)
+        .getAppData();
+    }
+
+    function refreshAll() {
+      google.script.run
+        .withSuccessHandler(data => {
+          appData = data;
+          fillSelects();
+          const currentOp = document.getElementById('operationSelect').value;
+          const currentTf = document.getElementById('trafficTypeSelect').value;
+
+          if (![...document.getElementById('operationSelect').options].some(o => o.value === currentOp)) {
+            document.getElementById('operationSelect').value = '';
+          }
+          if (![...document.getElementById('trafficTypeSelect').options].some(o => o.value === currentTf)) {
+            document.getElementById('trafficTypeSelect').value = '';
+          }
+
+          loadRoutes();
+        })
+        .withFailureHandler(handleError)
+        .getAppData();
+    }
+
+    function setLoading(isLoading) {
+      document.body.classList.toggle('loading', !!isLoading);
+    }
+
+    function handleError(err) {
+      setLoading(false);
+      const msg = err && err.message ? err.message : 'Ocorreu um erro.';
+      showToast(msg);
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3000);
+    }
+
+    function formatDate(value) {
+      if (!value) return '-';
+      const date = new Date(value);
+      if (isNaN(date.getTime())) return String(value);
+      return date.toLocaleString('pt-BR');
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+  </script>
+</body>
+</html>

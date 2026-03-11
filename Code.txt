@@ -1,0 +1,305 @@
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('Roteamento')
+    .addItem('Abrir painel', 'showPanel')
+    .addItem('Preparar planilha', 'setupSheets')
+    .addItem('Popular exemplo', 'seedExampleData')
+    .addToUi();
+}
+
+function showPanel() {
+  setupSheets();
+
+  const html = HtmlService
+    .createHtmlOutputFromFile('Index')
+    .setTitle('Controle de Roteamento');
+
+  SpreadsheetApp.getUi().showSidebar(html);
+}
+
+function doGet() {
+  setupSheets();
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('Controle de Roteamento');
+}
+
+function setupSheets() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  let rotasSheet = ss.getSheetByName('Rotas');
+  if (!rotasSheet) {
+    rotasSheet = ss.insertSheet('Rotas');
+    rotasSheet.getRange(1, 1, 1, 9).setValues([[
+      'ID',
+      'Operacao',
+      'TipoTrafego',
+      'NomeRota',
+      'URL',
+      'Prioridade',
+      'Status',
+      'Observacao',
+      'AtualizadoEm'
+    ]]);
+    rotasSheet.setFrozenRows(1);
+  }
+
+  let listasSheet = ss.getSheetByName('Listas');
+  if (!listasSheet) {
+    listasSheet = ss.insertSheet('Listas');
+
+    listasSheet.getRange('A1').setValue('Operacoes');
+    listasSheet.getRange('A2:A3').setValues([
+      ['JN CC US'],
+      ['MG CC US']
+    ]);
+
+    listasSheet.getRange('B1').setValue('TiposTrafego');
+    listasSheet.getRange('B2:B4').setValues([
+      ['Broadcast'],
+      ['Automação'],
+      ['Push']
+    ]);
+
+    listasSheet.setFrozenRows(1);
+  }
+}
+
+function getAppData() {
+  setupSheets();
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const listasSheet = ss.getSheetByName('Listas');
+  const rotasSheet = ss.getSheetByName('Rotas');
+
+  const operacoes = getColumnValues_(listasSheet, 1);
+  const tiposTrafego = getColumnValues_(listasSheet, 2);
+  const rotas = getAllRoutes_();
+
+  return {
+    operacoes,
+    tiposTrafego,
+    rotas
+  };
+}
+
+function getRoutes(filters) {
+  setupSheets();
+
+  const operation = String(filters.operation || '').trim();
+  const trafficType = String(filters.trafficType || '').trim();
+
+  let routes = getAllRoutes_();
+
+  if (operation) {
+    routes = routes.filter(r => r.operacao === operation);
+  }
+
+  if (trafficType) {
+    routes = routes.filter(r => r.tipoTrafego === trafficType);
+  }
+
+  routes.sort((a, b) => {
+    const pa = Number(a.prioridade || 999999);
+    const pb = Number(b.prioridade || 999999);
+    return pa - pb;
+  });
+
+  return routes;
+}
+
+function saveRoute(route) {
+  setupSheets();
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Rotas');
+
+  const id = String(route.id || '').trim();
+  const operacao = String(route.operacao || '').trim();
+  const tipoTrafego = String(route.tipoTrafego || '').trim();
+  const nomeRota = String(route.nomeRota || '').trim();
+  const url = String(route.url || '').trim();
+  const prioridade = Number(route.prioridade || 0);
+  const status = String(route.status || 'Ativa').trim();
+  const observacao = String(route.observacao || '').trim();
+  const atualizadoEm = new Date();
+
+  if (!operacao) throw new Error('Operação é obrigatória.');
+  if (!tipoTrafego) throw new Error('Tipo de tráfego é obrigatório.');
+  if (!nomeRota) throw new Error('Nome da rota é obrigatório.');
+  if (!url) throw new Error('URL é obrigatória.');
+
+  if (id) {
+    const lastRow = sheet.getLastRow();
+    if (lastRow < 2) throw new Error('Registro não encontrado para edição.');
+
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues().flat();
+    const index = ids.findIndex(v => String(v) === id);
+
+    if (index === -1) throw new Error('Registro não encontrado.');
+
+    const rowNumber = index + 2;
+    sheet.getRange(rowNumber, 1, 1, 9).setValues([[
+      id,
+      operacao,
+      tipoTrafego,
+      nomeRota,
+      url,
+      prioridade,
+      status,
+      observacao,
+      atualizadoEm
+    ]]);
+
+    return { success: true, message: 'Rota atualizada com sucesso.' };
+  } else {
+    const newId = Utilities.getUuid();
+
+    sheet.appendRow([
+      newId,
+      operacao,
+      tipoTrafego,
+      nomeRota,
+      url,
+      prioridade,
+      status,
+      observacao,
+      atualizadoEm
+    ]);
+
+    return { success: true, message: 'Rota criada com sucesso.' };
+  }
+}
+
+function deleteRoute(id) {
+  setupSheets();
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Rotas');
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) throw new Error('Não há rotas para excluir.');
+
+  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues().flat();
+  const index = ids.findIndex(v => String(v) === String(id));
+
+  if (index === -1) throw new Error('Rota não encontrada.');
+
+  sheet.deleteRow(index + 2);
+
+  return { success: true, message: 'Rota excluída com sucesso.' };
+}
+
+function addOperation(name) {
+  setupSheets();
+
+  const value = String(name || '').trim();
+  if (!value) throw new Error('Informe o nome da operação.');
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const listasSheet = ss.getSheetByName('Listas');
+  const current = getColumnValues_(listasSheet, 1);
+
+  if (current.includes(value)) {
+    return { success: true, message: 'Operação já existe.' };
+  }
+
+  listasSheet.getRange(listasSheet.getLastRow() + 1, 1).setValue(value);
+  return { success: true, message: 'Operação adicionada com sucesso.' };
+}
+
+function addTrafficType(name) {
+  setupSheets();
+
+  const value = String(name || '').trim();
+  if (!value) throw new Error('Informe o tipo de tráfego.');
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const listasSheet = ss.getSheetByName('Listas');
+  const current = getColumnValues_(listasSheet, 2);
+
+  if (current.includes(value)) {
+    return { success: true, message: 'Tipo de tráfego já existe.' };
+  }
+
+  const colValues = listasSheet.getRange(1, 2, listasSheet.getMaxRows(), 1).getValues().flat();
+  let lastUsedRow = 1;
+  for (let i = 0; i < colValues.length; i++) {
+    if (String(colValues[i]).trim() !== '') {
+      lastUsedRow = i + 1;
+    }
+  }
+
+  listasSheet.getRange(lastUsedRow + 1, 2).setValue(value);
+  return { success: true, message: 'Tipo de tráfego adicionado com sucesso.' };
+}
+
+function seedExampleData() {
+  setupSheets();
+
+  const examples = [
+    {
+      operacao: 'JN CC US',
+      tipoTrafego: 'Broadcast',
+      nomeRota: 'Broadcast Principal',
+      url: 'https://exemplo.com/jn/broadcast/principal',
+      prioridade: 1,
+      status: 'Ativa',
+      observacao: 'Rota principal da operação'
+    },
+    {
+      operacao: 'JN CC US',
+      tipoTrafego: 'Push',
+      nomeRota: 'Push Backup',
+      url: 'https://exemplo.com/jn/push/backup',
+      prioridade: 2,
+      status: 'Ativa',
+      observacao: 'Usada como fallback'
+    },
+    {
+      operacao: 'MG CC US',
+      tipoTrafego: 'Automação',
+      nomeRota: 'Fluxo Automação 01',
+      url: 'https://exemplo.com/mg/auto/01',
+      prioridade: 1,
+      status: 'Pausada',
+      observacao: 'Em revisão'
+    }
+  ];
+
+  examples.forEach(saveRoute);
+
+  SpreadsheetApp.getUi().alert('Exemplos inseridos com sucesso.');
+}
+
+function getAllRoutes_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Rotas');
+  const lastRow = sheet.getLastRow();
+
+  if (lastRow < 2) return [];
+
+  const values = sheet.getRange(2, 1, lastRow - 1, 9).getValues();
+
+  return values.map(row => ({
+    id: row[0],
+    operacao: row[1],
+    tipoTrafego: row[2],
+    nomeRota: row[3],
+    url: row[4],
+    prioridade: row[5],
+    status: row[6],
+    observacao: row[7],
+    atualizadoEm: row[8]
+  }));
+}
+
+function getColumnValues_(sheet, column) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+
+  return sheet.getRange(2, column, lastRow - 1, 1)
+    .getValues()
+    .flat()
+    .map(v => String(v).trim())
+    .filter(v => v !== '');
+}
