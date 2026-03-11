@@ -327,6 +327,10 @@
       padding:18px;
     }
 
+    .modal.modal-sm{
+      max-width:560px;
+    }
+
     .modal-title{
       font-size:20px;
       font-weight:800;
@@ -398,6 +402,11 @@
         <div class="field" style="justify-content:end;">
           <label>&nbsp;</label>
           <button class="btn-secondary" onclick="openCreateModal()">Nova rota</button>
+        </div>
+
+        <div class="field" style="justify-content:end;">
+          <label>&nbsp;</label>
+          <button class="btn-secondary" onclick="openManageListsModal()">Botão novo</button>
         </div>
       </div>
 
@@ -478,29 +487,47 @@
         <button class="btn-primary" onclick="saveRoute()">Salvar rota</button>
         <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
       </div>
+    </div>
+  </div>
 
-      <div class="section-mini">
-        <div style="font-weight:800; margin-bottom:8px;">Cadastro rápido</div>
+  <div class="modal-backdrop" id="listsModalBackdrop">
+    <div class="modal modal-sm">
+      <h2 class="modal-title">Operações e tipos de tráfego</h2>
 
-        <div class="modal-grid">
-          <div class="field">
-            <label>Nova operação</label>
-            <input id="newOperationInput" type="text" placeholder="Ex.: JN CC BR">
-          </div>
-          <div class="field" style="justify-content:end;">
-            <label>&nbsp;</label>
-            <button class="btn-secondary" onclick="addOperation()">Adicionar operação</button>
-          </div>
-
-          <div class="field">
-            <label>Novo tipo de tráfego</label>
-            <input id="newTrafficInput" type="text" placeholder="Ex.: Native">
-          </div>
-          <div class="field" style="justify-content:end;">
-            <label>&nbsp;</label>
-            <button class="btn-secondary" onclick="addTrafficType()">Adicionar tráfego</button>
-          </div>
+      <div class="modal-grid">
+        <div class="field full">
+          <label>Operação existente</label>
+          <select id="existingOperationSelect"></select>
         </div>
+
+        <div class="field full">
+          <label>Nome da operação</label>
+          <input id="newOperationInput" type="text" placeholder="Ex.: JN CC BR">
+        </div>
+
+        <div class="actions full">
+          <button class="btn-secondary" onclick="addOperation()">Criar operação</button>
+          <button class="btn-primary" onclick="updateOperation()">Salvar edição operação</button>
+        </div>
+
+        <div class="field full section-mini">
+          <label>Tipo de tráfego existente</label>
+          <select id="existingTrafficSelect"></select>
+        </div>
+
+        <div class="field full">
+          <label>Nome do tipo de tráfego</label>
+          <input id="newTrafficInput" type="text" placeholder="Ex.: Native">
+        </div>
+
+        <div class="actions full">
+          <button class="btn-secondary" onclick="addTrafficType()">Criar tráfego</button>
+          <button class="btn-primary" onclick="updateTrafficType()">Salvar edição tráfego</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-secondary" onclick="closeManageListsModal()">Fechar</button>
       </div>
     </div>
   </div>
@@ -523,7 +550,7 @@
 
       google.script.run
         .withSuccessHandler(data => {
-          appData = data;
+          appData = normalizeAppData(data);
           fillSelects();
           preselectDefaults();
           loadRoutes();
@@ -531,6 +558,38 @@
         })
         .withFailureHandler(handleError)
         .getAppData();
+    }
+
+    function normalizeAppData(data) {
+      const rotas = Array.isArray(data && data.rotas) ? data.rotas : [];
+      const operacoesPayload = Array.isArray(data && data.operacoes) ? data.operacoes : [];
+      const trafegosPayload = Array.isArray(data && data.tiposTrafego) ? data.tiposTrafego : [];
+
+      const operacoesFromRoutes = [...new Set(
+        rotas
+          .map(r => String((r && r.operacao) || '').trim())
+          .filter(Boolean)
+      )];
+
+      const trafegosFromRoutes = [...new Set(
+        rotas
+          .map(r => String((r && r.tipoTrafego) || '').trim())
+          .filter(Boolean)
+      )];
+
+      const operacoes = [...new Set([...operacoesPayload, ...operacoesFromRoutes]
+        .map(v => String(v || '').trim())
+        .filter(Boolean))];
+
+      const tiposTrafego = [...new Set([...trafegosPayload, ...trafegosFromRoutes]
+        .map(v => String(v || '').trim())
+        .filter(Boolean))];
+
+      return {
+        operacoes,
+        tiposTrafego,
+        rotas
+      };
     }
 
     function fillSelects() {
@@ -541,18 +600,22 @@
       fillSelect('formTipoTrafego', appData.tiposTrafego, false);
     }
 
-    function fillSelect(id, values, includeAll) {
+    function fillSelect(id, values, includeAll, placeholderText) {
       const el = document.getElementById(id);
+      if (!el) return;
+
+      const safeValues = Array.isArray(values) ? values : [];
       el.innerHTML = '';
 
-      if (includeAll) {
+      const shouldUsePlaceholder = includeAll || !!placeholderText;
+      if (shouldUsePlaceholder) {
         const opt = document.createElement('option');
         opt.value = '';
-        opt.textContent = 'Todos';
+        opt.textContent = includeAll ? 'Todos' : (placeholderText || 'Selecione');
         el.appendChild(opt);
       }
 
-      values.forEach(value => {
+      safeValues.forEach(value => {
         const opt = document.createElement('option');
         opt.value = value;
         opt.textContent = value;
@@ -726,10 +789,36 @@
         .withSuccessHandler(res => {
           showToast(res.message || 'Operação adicionada.');
           document.getElementById('newOperationInput').value = '';
+          document.getElementById('existingOperationSelect').value = '';
           reloadBaseData();
         })
         .withFailureHandler(handleError)
         .addOperation(value);
+    }
+
+    function updateOperation() {
+      const oldName = document.getElementById('existingOperationSelect').value;
+      const newName = document.getElementById('newOperationInput').value.trim();
+
+      if (!oldName) {
+        showToast('Selecione uma operação para editar.');
+        return;
+      }
+      if (!newName) {
+        showToast('Informe o novo nome da operação.');
+        return;
+      }
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message || 'Operação atualizada.');
+          document.getElementById('newOperationInput').value = '';
+          reloadBaseData();
+        })
+        .withFailureHandler(handleError)
+        .updateOperation({ oldName, newName });
     }
 
     function addTrafficType() {
@@ -745,17 +834,44 @@
         .withSuccessHandler(res => {
           showToast(res.message || 'Tipo de tráfego adicionado.');
           document.getElementById('newTrafficInput').value = '';
+          document.getElementById('existingTrafficSelect').value = '';
           reloadBaseData();
         })
         .withFailureHandler(handleError)
         .addTrafficType(value);
     }
 
+    function updateTrafficType() {
+      const oldName = document.getElementById('existingTrafficSelect').value;
+      const newName = document.getElementById('newTrafficInput').value.trim();
+
+      if (!oldName) {
+        showToast('Selecione um tipo de tráfego para editar.');
+        return;
+      }
+      if (!newName) {
+        showToast('Informe o novo nome do tipo de tráfego.');
+        return;
+      }
+
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(res => {
+          showToast(res.message || 'Tipo de tráfego atualizado.');
+          document.getElementById('newTrafficInput').value = '';
+          reloadBaseData();
+        })
+        .withFailureHandler(handleError)
+        .updateTrafficType({ oldName, newName });
+    }
+
     function reloadBaseData() {
       google.script.run
         .withSuccessHandler(data => {
-          appData = data;
+          appData = normalizeAppData(data);
           fillSelects();
+          fillListManagementSelects();
           loadRoutes();
         })
         .withFailureHandler(handleError)
@@ -763,17 +879,24 @@
     }
 
     function refreshAll() {
+      const currentOp = document.getElementById('operationSelect').value;
+      const currentTf = document.getElementById('trafficTypeSelect').value;
+
       google.script.run
         .withSuccessHandler(data => {
-          appData = data;
+          appData = normalizeAppData(data);
           fillSelects();
-          const currentOp = document.getElementById('operationSelect').value;
-          const currentTf = document.getElementById('trafficTypeSelect').value;
+          fillListManagementSelects();
 
-          if (![...document.getElementById('operationSelect').options].some(o => o.value === currentOp)) {
+          if ([...document.getElementById('operationSelect').options].some(o => o.value === currentOp)) {
+            document.getElementById('operationSelect').value = currentOp;
+          } else {
             document.getElementById('operationSelect').value = '';
           }
-          if (![...document.getElementById('trafficTypeSelect').options].some(o => o.value === currentTf)) {
+
+          if ([...document.getElementById('trafficTypeSelect').options].some(o => o.value === currentTf)) {
+            document.getElementById('trafficTypeSelect').value = currentTf;
+          } else {
             document.getElementById('trafficTypeSelect').value = '';
           }
 
@@ -781,6 +904,32 @@
         })
         .withFailureHandler(handleError)
         .getAppData();
+    }
+
+    function openManageListsModal() {
+      setLoading(true);
+
+      google.script.run
+        .withSuccessHandler(data => {
+          appData = normalizeAppData(data);
+          fillSelects();
+          fillListManagementSelects();
+          document.getElementById('newOperationInput').value = '';
+          document.getElementById('newTrafficInput').value = '';
+          document.getElementById('listsModalBackdrop').style.display = 'flex';
+          setLoading(false);
+        })
+        .withFailureHandler(handleError)
+        .getAppData();
+    }
+
+    function closeManageListsModal() {
+      document.getElementById('listsModalBackdrop').style.display = 'none';
+    }
+
+    function fillListManagementSelects() {
+      fillSelect('existingOperationSelect', appData.operacoes, false, 'Selecione uma operação');
+      fillSelect('existingTrafficSelect', appData.tiposTrafego, false, 'Selecione um tipo de tráfego');
     }
 
     function setLoading(isLoading) {
